@@ -99,7 +99,7 @@ export default function SiteEnhancements({ settings }) {
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.45, duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-          className="nav-pills-scroll fixed bottom-[max(0.75rem,env(safe-area-inset-bottom,0px))] left-1/2 z-[88] flex max-w-[calc(100vw-1rem)] -translate-x-1/2 items-center gap-1 overflow-x-auto rounded-full border border-white/10 bg-black/68 p-1.5 shadow-[0_18px_70px_rgba(0,0,0,0.48)] backdrop-blur-2xl sm:bottom-[max(1rem,env(safe-area-inset-bottom,0px))] sm:gap-2 sm:p-2"
+          className="nav-pills-scroll fixed bottom-[max(0.75rem,env(safe-area-inset-bottom,0px))] left-[max(0.5rem,env(safe-area-inset-left,0px))] right-[max(0.5rem,env(safe-area-inset-right,0px))] z-[88] flex max-w-full items-center justify-start gap-1 overflow-x-auto rounded-full border border-white/10 bg-black/68 p-1.5 shadow-[0_18px_70px_rgba(0,0,0,0.48)] backdrop-blur-2xl sm:bottom-[max(1rem,env(safe-area-inset-bottom,0px))] sm:left-1/2 sm:right-auto sm:max-w-[calc(100vw-1rem)] sm:-translate-x-1/2 sm:gap-2 sm:p-2"
         >
           {settings.quickActions.slice(0, 4).map((action, index) => {
             const Icon = actionIcons[action.icon] || LinkIcon;

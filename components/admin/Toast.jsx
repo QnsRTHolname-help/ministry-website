@@ -14,7 +14,7 @@ export default function Toast({ toast, onClose }) {
         initial={{ opacity: 0, y: 18, scale: 0.98 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         exit={{ opacity: 0, y: 12, scale: 0.98 }}
-        className={`fixed bottom-5 right-5 z-[90] flex max-w-sm items-start gap-3 rounded-2xl border p-4 shadow-2xl backdrop-blur-xl ${
+        className={`fixed bottom-5 left-4 right-4 z-[90] flex items-start gap-3 rounded-2xl border p-4 shadow-2xl backdrop-blur-xl sm:left-auto sm:right-5 sm:w-full sm:max-w-sm ${
           success ? "border-emerald-300/25 bg-emerald-500/12 text-emerald-50" : "border-red-300/25 bg-red-500/12 text-red-50"
         }`}
         onClick={onClose}

@@ -20,7 +20,7 @@ const titleBarHrefs = ["/webex", "/recent-prayers"];
 
 function NavPill({ links, pathname, layoutId }) {
   return (
-    <motion.div className="flex shrink-0 flex-nowrap items-center gap-0.5 rounded-full border border-white/10 bg-white/[0.045] p-1 shadow-inner shadow-black/20 backdrop-blur-xl sm:gap-1">
+    <motion.div className="flex min-w-0 shrink flex-nowrap items-center gap-0.5 rounded-full border border-white/10 bg-white/[0.045] p-1 shadow-inner shadow-black/20 backdrop-blur-xl sm:gap-1">
       {links.map((link) => {
         const active = pathname === link.href;
         const isTitleBar = link.highlight || titleBarHrefs.includes(link.href);
@@ -102,7 +102,7 @@ export default function Navbar({ settings }) {
       }`}
     >
       <nav className="container-shell flex min-h-[3.75rem] items-center justify-between gap-2 py-2 sm:min-h-20 sm:gap-3 sm:py-0">
-        <Link href="/" className="group flex min-w-0 max-w-[min(100%,11rem)] flex-shrink-0 items-center gap-2 sm:max-w-[min(100%,16rem)] md:max-w-[min(100%,20rem)] lg:max-w-[22rem]">
+        <Link href="/" className="group flex min-w-0 max-w-[min(100%,11rem)] flex-shrink-0 items-center gap-2 sm:max-w-[min(100%,16rem)] md:max-w-[10rem] lg:max-w-[18rem] xl:max-w-[22rem]">
           <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-yellow-200/30 bg-white/10 text-yellow-200 shadow-lg shadow-yellow-900/20 sm:h-10 sm:w-10">
             {settings?.logoUrl ? <img src={settings.logoUrl} alt="" className="h-6 w-6 rounded-full object-cover sm:h-7 sm:w-7" /> : <Sparkles size={17} className="sm:h-[18px] sm:w-[18px]" />}
           </span>
@@ -112,11 +112,11 @@ export default function Navbar({ settings }) {
         </Link>
 
         <div className="hidden min-w-0 flex-1 items-center justify-end gap-1.5 pl-2 md:flex lg:gap-2">
-          <div className="nav-pills-scroll flex max-w-[min(100%,28rem)] justify-end overflow-x-auto overscroll-x-contain lg:max-w-none lg:overflow-visible xl:max-w-none">
+          <div className="nav-pills-scroll flex min-w-0 max-w-[min(100%,28rem)] justify-end overflow-x-auto overscroll-x-contain lg:max-w-none lg:overflow-visible xl:max-w-none">
             <NavPill links={mainLinks} pathname={pathname} layoutId="nav-pill-main" />
           </div>
           {!!retreatBarLinks.length && (
-            <div className="nav-pills-scroll flex max-w-[min(100%,22rem)] shrink-0 justify-end overflow-x-auto overscroll-x-contain lg:max-w-none lg:overflow-visible">
+            <div className="nav-pills-scroll flex min-w-0 max-w-[min(100%,22rem)] shrink justify-end overflow-x-auto overscroll-x-contain lg:max-w-none lg:overflow-visible">
               <NavPill links={retreatBarLinks} pathname={pathname} layoutId="nav-pill-retreats" />
             </div>
           )}

@@ -72,8 +72,8 @@ export default function DashboardOverview({ retreats, settings, databaseStatus, 
 
       <div className="grid gap-6 xl:grid-cols-[1fr_0.8fr]">
         <motion.section
-          initial={{ opacity: 0, x: -18 }}
-          whileInView={{ opacity: 1, x: 0 }}
+          initial={{ opacity: 0, y: 18 }}
+          whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           className="rounded-[28px] border border-white/10 bg-white/[0.045] p-5 md:p-6"
         >
@@ -93,8 +93,8 @@ export default function DashboardOverview({ retreats, settings, databaseStatus, 
         </motion.section>
 
         <motion.section
-          initial={{ opacity: 0, x: 18 }}
-          whileInView={{ opacity: 1, x: 0 }}
+          initial={{ opacity: 0, y: 18 }}
+          whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           className="rounded-[28px] border border-white/10 bg-white/[0.045] p-5 md:p-6"
         >

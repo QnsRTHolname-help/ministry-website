@@ -145,7 +145,7 @@ export default function SettingsEditor({ initialSettings }) {
     <>
       <form onSubmit={saveSettings} className="grid gap-6">
         <div className="sticky top-3 z-30 rounded-[24px] border border-white/10 bg-black/72 p-3 shadow-2xl shadow-black/25 backdrop-blur-2xl lg:top-4">
-          <div className="nav-pills-scroll flex gap-2 overflow-x-auto">
+          <div className="flex flex-wrap gap-2 overflow-visible lg:flex-nowrap lg:overflow-x-auto">
             {settingSections.map((section) => (
               <a
                 key={section.id}

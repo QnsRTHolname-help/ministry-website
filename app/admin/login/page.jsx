@@ -56,7 +56,7 @@ export default function AdminLoginPage() {
           transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
           className="w-full max-w-md"
         >
-          <div className="relative rounded-[34px] border border-yellow-100/20 bg-[#10100f]/88 p-8 shadow-[0_0_110px_rgba(216,184,106,0.18)] backdrop-blur-2xl">
+          <div className="relative rounded-[28px] border border-yellow-100/20 bg-[#10100f]/88 p-5 shadow-[0_0_110px_rgba(216,184,106,0.18)] backdrop-blur-2xl sm:rounded-[34px] sm:p-8">
             <div className="pointer-events-none absolute inset-0 rounded-[34px] bg-gradient-to-br from-yellow-200/12 via-white/[0.025] to-red-300/10" />
             <div className="relative">
               <motion.div
@@ -73,7 +73,7 @@ export default function AdminLoginPage() {
                   <ShieldCheck size={14} className="text-yellow-200" />
                   Secure admin access
                 </p>
-                <h1 className="mt-4 font-[var(--font-playfair)] text-5xl font-semibold text-white">Welcome back</h1>
+                <h1 className="mt-4 font-[var(--font-playfair)] text-4xl font-semibold text-white sm:text-5xl">Welcome back</h1>
                 <p className="mt-3 text-sm leading-6 text-white/68">Manage retreats, ministry content, and live site settings.</p>
               </div>
 

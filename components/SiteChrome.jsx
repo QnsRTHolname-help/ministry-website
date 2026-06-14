@@ -29,7 +29,7 @@ export default function SiteChrome({ children, settings }) {
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -12 }}
           transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-          className="min-h-[100dvh] w-full max-w-[100vw] overflow-x-clip outline-none focus-visible:ring-2 focus-visible:ring-yellow-200/30 focus-visible:ring-offset-2 focus-visible:ring-offset-transparent"
+          className="min-h-[100dvh] w-full max-w-full overflow-x-hidden outline-none focus-visible:ring-2 focus-visible:ring-yellow-200/30 focus-visible:ring-offset-2 focus-visible:ring-offset-transparent"
         >
           {children}
         </motion.main>

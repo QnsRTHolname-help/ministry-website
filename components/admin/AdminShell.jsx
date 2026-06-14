@@ -150,7 +150,7 @@ export default function AdminShell({ children, title, eyebrow, adminEmail, setti
           </div>
         </aside>
 
-        <section className="min-w-0 p-4 pb-24 md:p-6 md:pb-24 lg:pb-8 xl:p-8">
+        <section className="min-w-0 max-w-full overflow-x-hidden p-4 pb-24 md:p-6 md:pb-24 lg:pb-8 xl:p-8">
           <motion.header
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
@@ -174,7 +174,7 @@ export default function AdminShell({ children, title, eyebrow, adminEmail, setti
         </section>
 
         <nav className="fixed bottom-0 left-0 right-0 z-40 border-t border-white/10 bg-black/82 px-3 py-2 backdrop-blur-2xl lg:hidden">
-          <div className="nav-pills-scroll mx-auto flex max-w-md gap-2 overflow-x-auto">
+          <div className="mx-auto grid max-w-md grid-cols-5 gap-1.5">
             {navItems.map((item) => {
               const Icon = item.icon;
               const active = pathname === item.href;
@@ -184,14 +184,14 @@ export default function AdminShell({ children, title, eyebrow, adminEmail, setti
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`relative flex min-h-14 min-w-[4.5rem] flex-col items-center justify-center gap-1 rounded-2xl px-2 text-[11px] font-medium transition ${
+                  className={`relative flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-2xl px-1 text-[10px] font-medium transition min-[375px]:text-[11px] ${
                     active ? "bg-yellow-200 text-black" : "bg-white/[0.055] text-white/62 active:bg-white/12"
                   }`}
                 >
                   <Icon size={18} />
                   {item.label}
                   {isNotifications && unreadCount > 0 && (
-                    <span className="absolute right-3 top-2 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold text-white ring-2 ring-black">
+                    <span className="absolute right-1 top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold text-white ring-2 ring-black min-[375px]:right-2">
                       {unreadCount}
                     </span>
                   )}
@@ -213,7 +213,7 @@ export default function AdminShell({ children, title, eyebrow, adminEmail, setti
               setToast(null);
               router.push("/admin/notifications");
             }}
-            className="fixed bottom-20 right-4 z-50 cursor-pointer overflow-hidden rounded-[24px] border border-yellow-200/30 bg-black/90 p-5 shadow-[0_20px_50px_rgba(0,0,0,0.5)] backdrop-blur-2xl sm:bottom-6 sm:right-6 max-w-sm w-full"
+            className="fixed bottom-20 left-4 right-4 z-50 cursor-pointer overflow-hidden rounded-[24px] border border-yellow-200/30 bg-black/90 p-5 shadow-[0_20px_50px_rgba(0,0,0,0.5)] backdrop-blur-2xl sm:bottom-6 sm:left-auto sm:right-6 sm:w-full sm:max-w-sm"
           >
             <div className="absolute top-0 left-0 right-0 h-[3px] bg-gradient-to-r from-yellow-200 to-amber-500" />
             <div className="flex gap-4">
