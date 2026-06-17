@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { connectDb } from "@/lib/db";
 import Retreat from "@/lib/models/Retreat";
+import RetreatRegistration from "@/lib/models/RetreatRegistration";
 
 export async function POST(request, { params }) {
   try {
@@ -23,6 +24,21 @@ export async function POST(request, { params }) {
       return NextResponse.json({ message: "Registration is not enabled for this retreat." }, { status: 403 });
     }
 
+    // Save registration to database
+    const registration = await RetreatRegistration.create({
+      retreat: retreat._id,
+      retreatTitle: retreat.title,
+      name: body.name.trim(),
+      email: body.email.trim().toLowerCase(),
+      phone: (body.phone || "").trim(),
+      guests: Number(body.guests) || 1,
+      notes: (body.notes || "").trim(),
+      meta: {
+        ip: request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || request.headers.get("x-real-ip") || request.headers.get("cf-connecting-ip") || "",
+        userAgent: request.headers.get("user-agent") || ""
+      }
+    });
+
     // Send to Google Sheets Webhook if configured
     if (retreat.googleSheetWebhook) {
       try {
@@ -30,6 +46,7 @@ export async function POST(request, { params }) {
           retreatId: retreat._id.toString(),
           retreatTitle: retreat.title,
           retreatDate: retreat.date,
+          registrationId: registration._id.toString(),
           name: body.name,
           email: body.email,
           phone: body.phone || "",
@@ -44,23 +61,18 @@ export async function POST(request, { params }) {
             "Content-Type": "application/json"
           },
           body: JSON.stringify(payload),
-          // Short timeout to avoid hanging the request
           signal: AbortSignal.timeout(5000)
         });
 
-        // Even if Google Sheets fails, we continue (maybe log it or fallback)
         if (!googleResponse.ok) {
           console.error("Google Sheets webhook returned error:", await googleResponse.text());
         }
       } catch (err) {
         console.error("Failed to ping Google Sheets webhook:", err);
-        // Continue regardless to give the user a success message if we were saving to DB,
-        // but since we only use Google Sheets here, maybe we should return an error?
-        // Usually it's better to log the error but still tell the user it was received.
       }
     }
 
-    return NextResponse.json({ message: "Registration successful" }, { status: 201 });
+    return NextResponse.json({ message: "Registration successful", registrationId: registration._id.toString() }, { status: 201 });
   } catch (error) {
     console.error("Registration error:", error);
     return NextResponse.json({ message: "An error occurred during registration." }, { status: 500 });

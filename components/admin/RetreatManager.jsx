@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
-import { CalendarPlus, ImageUp, LoaderCircle, Pencil, Save, Trash2, X } from "lucide-react";
+import { CalendarPlus, ImageUp, LoaderCircle, Pencil, Save, Trash2, UserRound, X, Mail, Phone, CalendarDays } from "lucide-react";
 import Toast from "@/components/admin/Toast";
 
 const emptyRetreat = {
@@ -33,6 +33,9 @@ export default function RetreatManager({ initialRetreats }) {
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(null);
+  const [viewingRegistrations, setViewingRegistrations] = useState(null);
+  const [registrations, setRegistrations] = useState([]);
+  const [loadingRegistrations, setLoadingRegistrations] = useState(false);
   const [toast, setToast] = useState(null);
 
   const sortedRetreats = useMemo(() => [...retreats].sort((a, b) => new Date(a.date) - new Date(b.date)), [retreats]);
@@ -92,6 +95,22 @@ export default function RetreatManager({ initialRetreats }) {
     setEditingId(null);
     router.refresh();
     notify(editingId ? "Retreat updated." : "Retreat created.");
+  }
+
+  async function viewRegistrations(retreatId) {
+    setLoadingRegistrations(true);
+    setViewingRegistrations(retreatId);
+    try {
+      const res = await fetch(`/api/retreats/${retreatId}/registrations`, { cache: "no-store" });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message || "Failed to load registrations");
+      setRegistrations(data.registrations || []);
+    } catch (err) {
+      notify(err.message || "Failed to load registrations", "error");
+      setRegistrations([]);
+    } finally {
+      setLoadingRegistrations(false);
+    }
   }
 
   async function deleteRetreat() {
@@ -212,6 +231,9 @@ export default function RetreatManager({ initialRetreats }) {
                   <p className="mt-2 line-clamp-2 text-sm text-white/52">{retreat.description}</p>
                 </div>
                 <div className="flex gap-2">
+                  <button type="button" onClick={() => viewRegistrations(retreat._id)} className="grid h-10 w-10 place-items-center rounded-full bg-white/10 text-white hover:bg-emerald-200/20" aria-label="View registrations" title="View registrations">
+                    <UserRound size={17} />
+                  </button>
                   <button type="button" onClick={() => editRetreat(retreat)} className="grid h-10 w-10 place-items-center rounded-full bg-white/10 text-white hover:bg-yellow-200/20" aria-label="Edit">
                     <Pencil size={17} />
                   </button>
@@ -236,6 +258,76 @@ export default function RetreatManager({ initialRetreats }) {
                 <Trash2 size={16} /> Delete
               </button>
             </div>
+          </motion.div>
+        </div>
+      )}
+
+      {viewingRegistrations && (
+        <div className="fixed inset-0 z-[80] grid place-items-center bg-black/70 p-4 backdrop-blur-md">
+          <motion.div initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} className="relative w-full max-w-2xl max-h-[85vh] overflow-y-auto rounded-[28px] border border-white/10 bg-[#10100f] p-5 shadow-2xl sm:p-6">
+            <div className="flex items-center justify-between gap-3 mb-5">
+              <h3 className="text-xl font-semibold flex items-center gap-2">
+                <UserRound size={20} className="text-yellow-200" />
+                Registrations
+              </h3>
+              <button type="button" onClick={() => { setViewingRegistrations(null); setRegistrations([]); }} className="grid h-10 w-10 place-items-center rounded-full bg-white/10 text-white/60 hover:text-white">
+                <X size={18} />
+              </button>
+            </div>
+            
+            {loadingRegistrations ? (
+              <div className="flex items-center justify-center py-12">
+                <LoaderCircle className="animate-spin text-yellow-200" size={28} />
+              </div>
+            ) : registrations.length === 0 ? (
+              <div className="rounded-2xl border border-white/10 bg-white/[0.035] p-8 text-center">
+                <UserRound className="mx-auto h-10 w-10 text-white/32" />
+                <p className="mt-4 text-white/52">No registrations yet for this retreat.</p>
+              </div>
+            ) : (
+              <div className="grid gap-3">
+                <p className="text-sm text-white/48 mb-1">{registrations.length} registration{registrations.length !== 1 ? 's' : ''}</p>
+                {registrations.map((reg) => (
+                  <div key={reg._id} className="rounded-2xl border border-white/10 bg-white/[0.045] p-4">
+                    <div className="flex items-start justify-between gap-3">
+                      <p className="font-semibold text-white/88">{reg.name}</p>
+                      <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider ${
+                        reg.status === "confirmed" ? "bg-emerald-300/14 text-emerald-100" :
+                        reg.status === "cancelled" ? "bg-red-500/12 text-red-100" :
+                        "bg-yellow-200/14 text-yellow-100"
+                      }`}>
+                        {reg.status}
+                      </span>
+                    </div>
+                    <div className="mt-3 grid gap-2 text-sm text-white/58">
+                      <span className="flex items-center gap-2">
+                        <Mail size={14} className="shrink-0 text-white/38" />
+                        {reg.email}
+                      </span>
+                      {reg.phone && (
+                        <span className="flex items-center gap-2">
+                          <Phone size={14} className="shrink-0 text-white/38" />
+                          {reg.phone}
+                        </span>
+                      )}
+                      <span className="flex items-center gap-2">
+                        <UserRound size={14} className="shrink-0 text-white/38" />
+                        {reg.guests} guest{reg.guests !== 1 ? 's' : ''}
+                      </span>
+                      <span className="flex items-center gap-2">
+                        <CalendarDays size={14} className="shrink-0 text-white/38" />
+                        {new Date(reg.createdAt).toLocaleDateString("en", { month: "short", day: "numeric", year: "numeric", hour: "2-digit", minute: "2-digit" })}
+                      </span>
+                    </div>
+                    {reg.notes && (
+                      <p className="mt-3 text-sm text-white/48 border-t border-white/10 pt-3">
+                        <span className="font-medium text-white/62">Notes:</span> {reg.notes}
+                      </p>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
           </motion.div>
         </div>
       )}

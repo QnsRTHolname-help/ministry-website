@@ -3,9 +3,10 @@ import SectionHeading from "@/components/SectionHeading";
 import { getSiteSettings } from "@/lib/data";
 import ContactForm from "@/components/ContactForm";
 
-export const metadata = {
-  title: "Contact"
-};
+export async function generateMetadata() {
+  const settings = await getSiteSettings();
+  return { title: settings.contactMetaTitle || "Contact" };
+}
 
 export const dynamic = "force-dynamic";
 

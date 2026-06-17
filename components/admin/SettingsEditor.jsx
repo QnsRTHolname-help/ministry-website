@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
-import { Bell, Flame, ImageUp, Images, LoaderCircle, MonitorPlay, Palette, Plus, Save, SearchCheck, Trash2, Type, Users } from "lucide-react";
+import { Bell, CalendarDays, Flame, ImageUp, Images, LoaderCircle, MonitorPlay, Palette, Plus, Save, SearchCheck, Trash2, Type, Users } from "lucide-react";
 import FooterSocialIcon, { footerIconOptions } from "@/components/FooterSocialIcon";
 import Toast from "@/components/admin/Toast";
 
@@ -31,10 +31,13 @@ function ToggleField({ label, checked, onChange }) {
 const settingSections = [
   { id: "brand", label: "Brand" },
   { id: "home", label: "Home" },
+  { id: "home-sections", label: "Home Sections" },
+  { id: "retreats-page", label: "Retreats" },
   { id: "about-page", label: "About" },
   { id: "webex", label: "Webex" },
   { id: "prayers", label: "Prayers" },
   { id: "contact-footer", label: "Contact" },
+  { id: "page-meta", label: "Page Titles" },
   { id: "notifications", label: "Notifications" },
   { id: "seo", label: "SEO" },
   { id: "theme", label: "Theme" }
@@ -214,6 +217,68 @@ export default function SettingsEditor({ initialSettings }) {
             onRemove={(index) => removeArrayItem("navigationLinks", index)}
             onChange={(index, item) => updateArray("navigationLinks", index, item)}
           />
+        </Panel>
+
+        <Panel id="home-sections" title="Homepage sections" icon={Images}>
+          <Field label="'About the ministry' section kicker">
+            <input className="input-field" value={settings.homeAboutKicker || ""} onChange={(e) => patch("homeAboutKicker", e.target.value)} />
+          </Field>
+          <Field label="'Upcoming retreats' section kicker">
+            <input className="input-field" value={settings.homeRetreatsKicker || ""} onChange={(e) => patch("homeRetreatsKicker", e.target.value)} />
+          </Field>
+          <Field label="'Upcoming retreats' section title">
+            <input className="input-field" value={settings.homeRetreatsTitle || ""} onChange={(e) => patch("homeRetreatsTitle", e.target.value)} />
+          </Field>
+          <Field label="'Gallery' section kicker">
+            <input className="input-field" value={settings.homeGalleryKicker || ""} onChange={(e) => patch("homeGalleryKicker", e.target.value)} />
+          </Field>
+          <Field label="'Contact' section kicker">
+            <input className="input-field" value={settings.homeContactKicker || ""} onChange={(e) => patch("homeContactKicker", e.target.value)} />
+          </Field>
+          <Field label="'Contact us' button label">
+            <input className="input-field" value={settings.homeContactButtonLabel || ""} onChange={(e) => patch("homeContactButtonLabel", e.target.value)} />
+          </Field>
+          <div className="rounded-2xl border border-white/10 bg-black/24 p-4">
+            <p className="mb-3 text-sm font-semibold text-white/72">Hero call-to-action buttons</p>
+            <div className="grid gap-3 md:grid-cols-2">
+              <Field label="Primary button label">
+                <input className="input-field" value={settings.homeHeroPrimaryLabel || ""} onChange={(e) => patch("homeHeroPrimaryLabel", e.target.value)} />
+              </Field>
+              <Field label="Primary button link">
+                <input className="input-field" value={settings.homeHeroPrimaryHref || ""} onChange={(e) => patch("homeHeroPrimaryHref", e.target.value)} placeholder="/retreats" />
+              </Field>
+              <Field label="Secondary button label">
+                <input className="input-field" value={settings.homeHeroSecondaryLabel || ""} onChange={(e) => patch("homeHeroSecondaryLabel", e.target.value)} />
+              </Field>
+              <Field label="Secondary button link">
+                <input className="input-field" value={settings.homeHeroSecondaryHref || ""} onChange={(e) => patch("homeHeroSecondaryHref", e.target.value)} placeholder="/about" />
+              </Field>
+            </div>
+          </div>
+        </Panel>
+
+        <Panel id="page-meta" title="Page titles (metadata)" icon={Type}>
+          <p className="text-sm leading-6 text-white/48 mb-4">These control the browser tab title and search engine snippet for each page.</p>
+          <div className="grid gap-4 md:grid-cols-3">
+            <Field label="About page title">
+              <input className="input-field" value={settings.aboutMetaTitle || "About"} onChange={(e) => patch("aboutMetaTitle", e.target.value)} />
+            </Field>
+            <Field label="Contact page title">
+              <input className="input-field" value={settings.contactMetaTitle || "Contact"} onChange={(e) => patch("contactMetaTitle", e.target.value)} />
+            </Field>
+            <Field label="Gallery page title">
+              <input className="input-field" value={settings.galleryMetaTitle || "Gallery"} onChange={(e) => patch("galleryMetaTitle", e.target.value)} />
+            </Field>
+          </div>
+        </Panel>
+
+        <Panel id="retreats-page" title="Retreats page" icon={CalendarDays}>
+          <Field label="Page title">
+            <input className="input-field" value={settings.retreatsPageTitle || ""} onChange={(e) => patch("retreatsPageTitle", e.target.value)} />
+          </Field>
+          <Field label="Page description">
+            <textarea className="input-field min-h-24 resize-y" value={settings.retreatsPageDescription || ""} onChange={(e) => patch("retreatsPageDescription", e.target.value)} />
+          </Field>
         </Panel>
 
         <Panel id="home" title="Homepage sections" icon={Images}>

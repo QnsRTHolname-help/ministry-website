@@ -49,11 +49,11 @@ export default async function HomePage() {
               {settingsResolved.heroDescription}
             </p>
             <div className="mt-8 flex w-full max-w-md flex-col gap-3 sm:mt-9 sm:max-w-none sm:flex-row sm:flex-wrap">
-              <Link href="/retreats" className="btn-primary w-full justify-center sm:w-auto">
-                View retreats <ArrowRight size={18} />
+              <Link href={settingsResolved.homeHeroPrimaryHref || "/retreats"} className="btn-primary w-full justify-center sm:w-auto">
+                {settingsResolved.homeHeroPrimaryLabel || "View retreats"} <ArrowRight size={18} />
               </Link>
-              <Link href="/about" className="btn-ghost w-full justify-center sm:w-auto">
-                Our story
+              <Link href={settingsResolved.homeHeroSecondaryHref || "/about"} className="btn-ghost w-full justify-center sm:w-auto">
+                {settingsResolved.homeHeroSecondaryLabel || "Our story"}
               </Link>
             </div>
           </Reveal>
@@ -89,7 +89,7 @@ export default async function HomePage() {
       <section className="section-y container-shell">
         <div className="grid gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:gap-14">
           <SectionHeading
-            kicker="About the ministry"
+            kicker={settingsResolved.homeAboutKicker || "About the ministry"}
             title={settingsResolved.aboutHeading}
             description={settingsResolved.aboutText}
           />
@@ -137,7 +137,7 @@ export default async function HomePage() {
 
       <section className="section-y container-shell">
         <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
-          <SectionHeading kicker="Upcoming retreats" title="Designed for deep rest and holy attention." />
+          <SectionHeading kicker={settingsResolved.homeRetreatsKicker || "Upcoming retreats"} title={settingsResolved.homeRetreatsTitle || "Designed for deep rest and holy attention."} />
           <Link href="/retreats" className="btn-ghost w-full shrink-0 justify-center self-stretch md:w-auto md:self-auto">
             All retreats <ArrowRight size={18} />
           </Link>
@@ -155,9 +155,8 @@ export default async function HomePage() {
         )}
       </section>
 
-      <section className="section-y container-shell">
-        <SectionHeading
-          kicker="Gallery"
+      <section className="section-y container-shell">          <SectionHeading
+          kicker={settingsResolved.homeGalleryKicker || "Gallery"}
           title={settingsResolved.galleryTitle}
           description={settingsResolved.galleryDescription}
           align="center"
@@ -180,12 +179,12 @@ export default async function HomePage() {
       <section className="section-y container-shell pb-[max(8rem,calc(6rem+env(safe-area-inset-bottom)))] sm:pb-[max(3rem,calc(2rem+env(safe-area-inset-bottom)))]">
         <div className="grid overflow-hidden rounded-[clamp(1.25rem,3vw,2rem)] border border-white/10 bg-white/[0.045] lg:grid-cols-2">
           <div className="flex flex-col justify-center p-6 sm:p-8 md:p-12">
-            <p className="section-kicker">Contact</p>
+            <p className="section-kicker">{settingsResolved.homeContactKicker || "Contact"}</p>
             <h2 className="heading-section mt-3 font-[var(--font-playfair)] font-semibold sm:mt-4">{settingsResolved.contactHeading}</h2>
             <p className="mt-4 break-words text-sm text-white/62 sm:mt-5 sm:text-base">{settingsResolved.contactEmail}</p>
             <p className="mt-2 text-sm text-white/62 sm:text-base">{settingsResolved.contactPhone}</p>
             <Link href="/contact" className="btn-primary mt-6 w-full justify-center sm:mt-8 sm:w-auto">
-              Contact us <ArrowRight size={18} />
+              {settingsResolved.homeContactButtonLabel || "Contact us"} <ArrowRight size={18} />
             </Link>
           </div>
           <div

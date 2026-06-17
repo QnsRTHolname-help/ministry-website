@@ -1,7 +1,5 @@
-node_modules/ 
-.next/ 
-.env.local 
-.env.local 
-node_modules/ 
-.next/ 
-.env.local 
+node_modules/
+.next/
+.env.local
+dev-server.log
+nul

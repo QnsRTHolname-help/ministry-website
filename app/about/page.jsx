@@ -2,9 +2,10 @@ import SectionHeading from "@/components/SectionHeading";
 import Reveal from "@/components/Reveal";
 import { getSiteSettings } from "@/lib/data";
 
-export const metadata = {
-  title: "About"
-};
+export async function generateMetadata() {
+  const settings = await getSiteSettings();
+  return { title: settings.aboutMetaTitle || "About" };
+}
 
 export const dynamic = "force-dynamic";
 

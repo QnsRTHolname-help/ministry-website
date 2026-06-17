@@ -73,8 +73,8 @@ export default function AdminLoginPage() {
                   <ShieldCheck size={14} className="text-yellow-200" />
                   Secure admin access
                 </p>
-                <h1 className="mt-4 font-[var(--font-playfair)] text-4xl font-semibold text-white sm:text-5xl">Welcome back</h1>
-                <p className="mt-3 text-sm leading-6 text-white/68">Manage retreats, ministry content, and live site settings.</p>
+                <h1 className="mt-4 font-[var(--font-playfair)] text-4xl font-semibold text-white sm:text-5xl">Admin</h1>
+                <p className="mt-3 text-sm leading-6 text-white/68">Sign in to manage retreats, content, and settings.</p>
               </div>
 
               <form onSubmit={handleSubmit} className="mt-8 grid gap-4">
