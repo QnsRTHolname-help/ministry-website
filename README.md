@@ -108,15 +108,27 @@ After the initial (failed) deploy:
 After a successful deploy, you need to seed the database with the admin user:
 
 ```powershell
-# Option A: Run locally pointing to your production DATABASE_URL
-# Temporarily update your .env.local with the production DATABASE_URL, then:
+# Run locally pointing to your production DATABASE_URL.
+# Temporarily update your .env.local with the production DATABASE_URL (from Vercel dashboard or Neon console), then:
 npm run seed
+```
 
-# Option B: Use Vercel CLI
-# Install the Vercel CLI: npm i -g vercel
-# Then run:
+> **Important:** The `npm run seed` script reads from `.env.local` (per `package.json`). After seeding, restore your `.env.local` back to your local development DATABASE_URL.
+
+Alternatively, use the **Vercel CLI**:
+
+```bash
+# Install the Vercel CLI if you haven't already
+npm i -g vercel
+
+# Pull production env vars to a temp file
 vercel env pull .env.production
+
+# Extract DATABASE_URL and run seed
 DATABASE_URL=$(grep DATABASE_URL .env.production | cut -d '=' -f2-) npm run seed
+
+# Clean up
+rm .env.production
 ```
 
 ### 5. (Optional) Custom Domain
