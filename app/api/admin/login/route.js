@@ -95,16 +95,19 @@ export async function POST(request) {
       hint = "Whitelist all IPs (0.0.0.0/0) in MongoDB Atlas Network Access for Vercel.";
     } else if (dbError.includes("timed out") || dbError.includes("timeout")) {
       hint = "MongoDB connection timed out. Check Atlas Network Access and MONGODB_DNS_SERVERS.";
-    } else if (dbError.includes("bad scheme") || dbError.includes("Invalid scheme") || dbError.includes("mongodb://") || dbError.includes("mongodb+srv://")) {
+    } else if (dbError.includes("bad scheme") || dbError.includes("Invalid scheme") || dbError.includes("Invalid connection string")) {
       hint = "Your MONGODB_URI format looks wrong. It should start with mongodb:// or mongodb+srv://";
     }
+
+    // Sanitize error to avoid leaking connection string credentials
+    const sanitizedError = dbError.replace(/(mongodb(?:\+srv)?:\/\/)[^@\s]+@/g, "$1***:***@");
 
     return NextResponse.json(
       {
         message: "Unable to sign in. Check the database connection and environment variables.",
         hint,
         missingVars,
-        dbError
+        dbError: sanitizedError
       },
       { status: 503 }
     );
