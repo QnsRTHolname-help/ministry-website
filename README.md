@@ -1,6 +1,14 @@
-# Jesus the living word Ministry Platform
+# Jesus The Living Word Ministry Platform
 
-Premium Next.js ministry platform with a protected admin dashboard, MongoDB CMS data, retreat management, editable site settings, contact inbox, SEO controls, uploads, and animated responsive UI.
+Premium Next.js ministry platform with a protected admin dashboard, PostgreSQL (Neon) CMS data, retreat management, editable site settings, contact inbox, SEO controls, uploads, and animated responsive UI.
+
+## Tech Stack
+
+- **Framework:** Next.js (App Router)
+- **Database:** PostgreSQL via [Neon](https://neon.tech) with Prisma ORM
+- **Auth:** JWT-based admin authentication
+- **Styling:** Tailwind CSS
+- **Deployment:** Vercel (recommended)
 
 ## Local Setup
 
@@ -8,15 +16,15 @@ Premium Next.js ministry platform with a protected admin dashboard, MongoDB CMS 
 cd "C:\Users\qnsrt\OneDrive\Documents\New project"
 npm install
 copy .env.example .env.local
-npm.cmd run seed
-npm.cmd run dev
+npm run seed
+npm run dev
 ```
 
 Open `http://localhost:3000`.
 
 ## Required Environment Variables
 
-Set these in `.env.local` locally and in your hosting provider:
+Set these in `.env.local` locally **and** in Vercel (see deployment section below):
 
 ```env
 DATABASE_URL=postgresql://user:password@host:5432/ministry?sslmode=require
@@ -51,17 +59,76 @@ Admin routes:
 - `/admin/settings`
 - `/admin/users`
 
-Use `/admin/users` to create more admin accounts with email and password. Passwords are hashed before being stored in MongoDB.
+Use `/admin/users` to create more admin accounts with email and password. Passwords are hashed with bcrypt before being stored in PostgreSQL.
 
 ## Contact Inbox
 
-Contact messages are saved to MongoDB. The dashboard inbox supports unread/read, archive, delete, search, reply history, admin toast notifications, optional browser notifications, optional Resend email, optional Twilio WhatsApp, spam honeypot, rate limiting, and a simple CAPTCHA check.
+Contact messages are saved to PostgreSQL via Prisma. The dashboard inbox supports unread/read, archive, delete, search, reply history, admin toast notifications, optional browser notifications, optional Resend email, optional Twilio WhatsApp, spam honeypot, rate limiting, and a simple CAPTCHA check.
 
-## Build And Deploy
+## Deploying to Vercel
+
+### 1. Push to GitHub
 
 ```powershell
-npm.cmd run build
-npm.cmd run start
+git add .
+git commit -m "Your commit message"
+git push origin main
 ```
 
-For Vercel or another host, add the same environment variables, deploy the repo, then run the seed command once with production environment variables.
+### 2. Import Project on Vercel
+
+1. Go to [vercel.com](https://vercel.com) and sign in with your GitHub account.
+2. Click **Add New → Project**.
+3. Import your `Jesus-The-Living-Word-Ministry-` repository.
+4. The **Framework Preset** should auto-detect **Next.js**. Leave it as-is.
+5. Click **Deploy** — it will fail on first deploy because environment variables are missing. That's expected.
+
+### 3. Add Environment Variables on Vercel
+
+After the initial (failed) deploy:
+
+1. In your Vercel project dashboard, go to **Settings → Environment Variables**.
+2. Add the following variables. Use the same values you have in your `.env.local` but update `NEXT_PUBLIC_SITE_URL` to your production domain:
+
+| Name | Value | Environments |
+|------|-------|-------------|
+| `DATABASE_URL` | Your Neon PostgreSQL connection string (e.g. `postgresql://user:password@ep-your-project.us-east-1.aws.neon.tech/neondb?sslmode=require`) | Production, Preview, Development |
+| `JWT_SECRET` | A long random string (generate via `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`) | Production, Preview, Development |
+| `ADMIN_EMAIL` | Admin login email (e.g. `admin@ministry.local`) | Production, Preview, Development |
+| `ADMIN_PASSWORD` | Admin login password (e.g. `ChangeMe123!`) | Production, Preview, Development |
+| `NEXT_PUBLIC_SITE_URL` | **Production:** `https://your-domain.vercel.app` (or your custom domain) — **Preview:** `https://preview-domain.vercel.app` — **Development:** `http://localhost:3000` | Varies by environment (use separate values per environment) |
+
+   > **Tip:** You can set different values per environment. Click the "Add" button and select which environments (Production, Preview, Development) each variable applies to.
+
+3. Click **Save**.
+4. Go to **Deployments**, find your latest deployment, and click **Redeploy** (or make a new commit to trigger a fresh build).
+
+### 4. Run Seed Script on Production
+
+After a successful deploy, you need to seed the database with the admin user:
+
+```powershell
+# Option A: Run locally pointing to your production DATABASE_URL
+# Temporarily update your .env.local with the production DATABASE_URL, then:
+npm run seed
+
+# Option B: Use Vercel CLI
+# Install the Vercel CLI: npm i -g vercel
+# Then run:
+vercel env pull .env.production
+DATABASE_URL=$(grep DATABASE_URL .env.production | cut -d '=' -f2-) npm run seed
+```
+
+### 5. (Optional) Custom Domain
+
+1. In Vercel project **Settings → Domains**, add your custom domain.
+2. Update your DNS records (CNAME or A records) as instructed by Vercel.
+3. Update `NEXT_PUBLIC_SITE_URL` in Vercel environment variables to your custom domain.
+4. Update the `NEXT_PUBLIC_SITE_URL` in your `.env.example` and `.env.local` for reference.
+
+## Build Locally
+
+```powershell
+npm run build
+npm run start
+```
