@@ -62,6 +62,20 @@ export async function POST(request) {
     }
 
     const dbError = error?.message || "Unknown error";
+
+    // Log the full error server-side for Vercel function logs
+    console.error("[Admin Login Error]", {
+      message: dbError,
+      stack: error?.stack,
+      name: error?.name,
+      code: error?.code,
+      hasMongoUri: !!process.env.MONGODB_URI,
+      hasJwtSecret: !!process.env.JWT_SECRET,
+      hasAdminEmail: !!process.env.ADMIN_EMAIL,
+      hasAdminPassword: !!process.env.ADMIN_PASSWORD,
+      hasDnsServers: !!process.env.MONGODB_DNS_SERVERS
+    });
+
     const missingVars = [];
     if (!process.env.MONGODB_URI) missingVars.push("MONGODB_URI");
     if (!process.env.JWT_SECRET) missingVars.push("JWT_SECRET");
@@ -81,6 +95,8 @@ export async function POST(request) {
       hint = "Whitelist all IPs (0.0.0.0/0) in MongoDB Atlas Network Access for Vercel.";
     } else if (dbError.includes("timed out") || dbError.includes("timeout")) {
       hint = "MongoDB connection timed out. Check Atlas Network Access and MONGODB_DNS_SERVERS.";
+    } else if (dbError.includes("bad scheme") || dbError.includes("Invalid scheme") || dbError.includes("mongodb://") || dbError.includes("mongodb+srv://")) {
+      hint = "Your MONGODB_URI format looks wrong. It should start with mongodb:// or mongodb+srv://";
     }
 
     return NextResponse.json(
@@ -88,7 +104,7 @@ export async function POST(request) {
         message: "Unable to sign in. Check the database connection and environment variables.",
         hint,
         missingVars,
-        dbError: process.env.NODE_ENV === "development" ? dbError : undefined
+        dbError
       },
       { status: 503 }
     );
