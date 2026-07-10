@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
-import { connectDb } from "@/lib/db";
-import Retreat from "@/lib/models/Retreat";
+import prisma from "@/lib/prisma";
 import { getAdminFromRequest } from "@/lib/auth";
 import { serializeRetreat } from "@/lib/data";
 import { deleteLocalRetreat, updateLocalRetreat } from "@/lib/localStore";
@@ -21,24 +20,25 @@ export async function PUT(request, { params }) {
       return NextResponse.json({ message: `${missing} is required.` }, { status: 400 });
     }
 
-    await connectDb();
-    const retreat = await Retreat.findByIdAndUpdate(
-      id,
-      {
+    const retreat = await prisma.retreat.update({
+      where: { id },
+      data: {
         title: body.title.trim(),
         description: body.description.trim(),
-        date: body.date,
+        date: new Date(body.date),
         location: body.location.trim(),
         image: body.image || "",
         registrationEnabled: body.registrationEnabled !== undefined ? body.registrationEnabled : false,
         googleSheetWebhook: body.googleSheetWebhook || ""
-      },
-      { new: true, runValidators: true }
-    ).lean();
+      }
+    });
 
-    if (!retreat) return NextResponse.json({ message: "Retreat not found." }, { status: 404 });
     return NextResponse.json({ retreat: serializeRetreat(retreat) });
-  } catch {
+  } catch (error) {
+    if (error?.code === "P2025") {
+      return NextResponse.json({ message: "Retreat not found." }, { status: 404 });
+    }
+
     if (!body) return NextResponse.json({ message: "Unable to update retreat." }, { status: 503 });
 
     const retreat = await updateLocalRetreat(id, {
@@ -61,8 +61,7 @@ export async function DELETE(request, { params }) {
   const { id } = await params;
 
   try {
-    await connectDb();
-    await Retreat.findByIdAndDelete(id);
+    await prisma.retreat.delete({ where: { id } });
     return NextResponse.json({ ok: true });
   } catch {
     await deleteLocalRetreat(id);

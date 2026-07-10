@@ -1,7 +1,5 @@
 import { NextResponse } from "next/server";
-import { connectDb } from "@/lib/db";
-import Retreat from "@/lib/models/Retreat";
-import RetreatRegistration from "@/lib/models/RetreatRegistration";
+import prisma from "@/lib/prisma";
 
 export async function POST(request, { params }) {
   try {
@@ -13,8 +11,7 @@ export async function POST(request, { params }) {
       return NextResponse.json({ message: "Name, email, and number of guests are required." }, { status: 400 });
     }
 
-    await connectDb();
-    const retreat = await Retreat.findById(id).lean();
+    const retreat = await prisma.retreat.findUnique({ where: { id } });
 
     if (!retreat) {
       return NextResponse.json({ message: "Retreat not found." }, { status: 404 });
@@ -25,17 +22,19 @@ export async function POST(request, { params }) {
     }
 
     // Save registration to database
-    const registration = await RetreatRegistration.create({
-      retreat: retreat._id,
-      retreatTitle: retreat.title,
-      name: body.name.trim(),
-      email: body.email.trim().toLowerCase(),
-      phone: (body.phone || "").trim(),
-      guests: Number(body.guests) || 1,
-      notes: (body.notes || "").trim(),
-      meta: {
-        ip: request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || request.headers.get("x-real-ip") || request.headers.get("cf-connecting-ip") || "",
-        userAgent: request.headers.get("user-agent") || ""
+    const registration = await prisma.retreatRegistration.create({
+      data: {
+        retreatId: retreat.id,
+        retreatTitle: retreat.title,
+        name: body.name.trim(),
+        email: body.email.trim().toLowerCase(),
+        phone: (body.phone || "").trim(),
+        guests: Number(body.guests) || 1,
+        notes: (body.notes || "").trim(),
+        meta: {
+          ip: request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || request.headers.get("x-real-ip") || request.headers.get("cf-connecting-ip") || "",
+          userAgent: request.headers.get("user-agent") || ""
+        }
       }
     });
 
@@ -43,10 +42,10 @@ export async function POST(request, { params }) {
     if (retreat.googleSheetWebhook) {
       try {
         const payload = {
-          retreatId: retreat._id.toString(),
+          retreatId: retreat.id,
           retreatTitle: retreat.title,
           retreatDate: retreat.date,
-          registrationId: registration._id.toString(),
+          registrationId: registration.id,
           name: body.name,
           email: body.email,
           phone: body.phone || "",
@@ -72,7 +71,7 @@ export async function POST(request, { params }) {
       }
     }
 
-    return NextResponse.json({ message: "Registration successful", registrationId: registration._id.toString() }, { status: 201 });
+    return NextResponse.json({ message: "Registration successful", registrationId: registration.id }, { status: 201 });
   } catch (error) {
     console.error("Registration error:", error);
     return NextResponse.json({ message: "An error occurred during registration." }, { status: 500 });

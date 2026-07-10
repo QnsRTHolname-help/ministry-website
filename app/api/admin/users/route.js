@@ -1,12 +1,11 @@
 import bcrypt from "bcryptjs";
 import { NextResponse } from "next/server";
 import { getAdminFromRequest } from "@/lib/auth";
-import { connectDb } from "@/lib/db";
-import Admin from "@/lib/models/Admin";
+import prisma from "@/lib/prisma";
 
 function serializeAdmin(admin) {
   return {
-    _id: admin._id.toString(),
+    _id: admin.id,
     name: admin.name || "Admin",
     email: admin.email,
     role: admin.role || "admin",
@@ -26,8 +25,7 @@ export async function GET(request) {
   if (!signedIn) return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
 
   try {
-    await connectDb();
-    const admins = await Admin.find({}).sort({ role: -1, createdAt: 1 }).lean();
+    const admins = await prisma.admin.findMany({ orderBy: [{ role: "desc" }, { createdAt: "asc" }] });
     return NextResponse.json({ admins: admins.map(serializeAdmin), currentAdminEmail: signedIn.email });
   } catch (error) {
     console.error("Unable to load admins:", error);
@@ -49,16 +47,17 @@ export async function POST(request) {
     if (!isEmail(email)) return NextResponse.json({ message: "Enter a valid email address." }, { status: 400 });
     if (password.length < 8) return NextResponse.json({ message: "Password must be at least 8 characters." }, { status: 400 });
 
-    await connectDb();
-    const existing = await Admin.findOne({ email });
+    const existing = await prisma.admin.findUnique({ where: { email } });
     if (existing) return NextResponse.json({ message: "An admin with this email already exists." }, { status: 409 });
 
-    const admin = await Admin.create({
-      name,
-      email,
-      password: await bcrypt.hash(password, 12),
-      role,
-      isActive: true
+    const admin = await prisma.admin.create({
+      data: {
+        name,
+        email,
+        password: await bcrypt.hash(password, 12),
+        role,
+        isActive: true
+      }
     });
 
     return NextResponse.json({ admin: serializeAdmin(admin) }, { status: 201 });
@@ -75,27 +74,28 @@ export async function PATCH(request) {
   try {
     const body = await request.json();
     const id = String(body.id || "");
-    const update = {};
+    const updateData = {};
 
-    if (typeof body.name === "string") update.name = body.name.trim().slice(0, 80) || "Admin";
-    if (body.role === "owner" || body.role === "admin") update.role = body.role;
-    if (typeof body.isActive === "boolean") update.isActive = body.isActive;
+    if (typeof body.name === "string") updateData.name = body.name.trim().slice(0, 80) || "Admin";
+    if (body.role === "owner" || body.role === "admin") updateData.role = body.role;
+    if (typeof body.isActive === "boolean") updateData.isActive = body.isActive;
     if (typeof body.password === "string" && body.password.trim()) {
       if (body.password.length < 8) return NextResponse.json({ message: "Password must be at least 8 characters." }, { status: 400 });
-      update.password = await bcrypt.hash(body.password, 12);
+      updateData.password = await bcrypt.hash(body.password, 12);
     }
 
-    await connectDb();
-    const target = await Admin.findById(id);
+    const target = await prisma.admin.findUnique({ where: { id } });
     if (!target) return NextResponse.json({ message: "Admin user not found." }, { status: 404 });
-    if (target.email === signedIn.email && update.isActive === false) {
+    if (target.email === signedIn.email && updateData.isActive === false) {
       return NextResponse.json({ message: "You cannot deactivate your own account." }, { status: 400 });
     }
 
-    Object.assign(target, update);
-    await target.save();
+    const updated = await prisma.admin.update({
+      where: { id },
+      data: updateData
+    });
 
-    return NextResponse.json({ admin: serializeAdmin(target) });
+    return NextResponse.json({ admin: serializeAdmin(updated) });
   } catch (error) {
     console.error("Unable to update admin:", error);
     return NextResponse.json({ message: "Unable to update admin user." }, { status: 500 });
@@ -108,14 +108,13 @@ export async function DELETE(request) {
 
   try {
     const { id } = await request.json();
-    await connectDb();
-    const target = await Admin.findById(id);
+    const target = await prisma.admin.findUnique({ where: { id } });
     if (!target) return NextResponse.json({ message: "Admin user not found." }, { status: 404 });
     if (target.email === signedIn.email) {
       return NextResponse.json({ message: "You cannot delete your own account." }, { status: 400 });
     }
 
-    await target.deleteOne();
+    await prisma.admin.delete({ where: { id } });
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error("Unable to delete admin:", error);

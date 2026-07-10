@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
-import { connectDb } from "@/lib/db";
-import ContactSubmission from "@/lib/models/ContactSubmission";
+import prisma from "@/lib/prisma";
 import { getAdminFromRequest } from "@/lib/auth";
 
 export async function GET(request) {
@@ -8,19 +7,22 @@ export async function GET(request) {
   if (!admin) return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
 
   try {
-    await connectDb();
-    const count = await ContactSubmission.countDocuments({ isRead: false, isArchived: { $ne: true } });
-    
-    // Also return the most recent notification ID and title to check if a new one arrived
-    const latest = await ContactSubmission.findOne({ isRead: false, isArchived: { $ne: true } }).sort({ createdAt: -1 }).select("_id name subject").lean();
+    const [count, latest] = await Promise.all([
+      prisma.contactSubmission.count({ where: { isRead: false, isArchived: { not: true } } }),
+      prisma.contactSubmission.findFirst({
+        where: { isRead: false, isArchived: { not: true } },
+        orderBy: { createdAt: "desc" },
+        select: { id: true, name: true, subject: true }
+      })
+    ]);
 
-    return NextResponse.json({ 
-      count, 
+    return NextResponse.json({
+      count,
       latest: latest ? {
-        _id: latest._id.toString(),
+        _id: latest.id,
         name: latest.name,
         subject: latest.subject
-      } : null 
+      } : null
     });
   } catch (error) {
     console.error("Error fetching unread count:", error);

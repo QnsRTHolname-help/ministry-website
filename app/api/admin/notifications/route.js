@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
-import { connectDb } from "@/lib/db";
-import ContactSubmission from "@/lib/models/ContactSubmission";
+import prisma from "@/lib/prisma";
 import { getAdminFromRequest } from "@/lib/auth";
 import { getSiteSettings } from "@/lib/data";
 import { sendReplyEmail } from "@/lib/notificationChannels";
@@ -8,12 +7,12 @@ import { sendReplyEmail } from "@/lib/notificationChannels";
 function serializeSubmission(sub) {
   return {
     ...sub,
-    _id: sub._id.toString(),
+    _id: sub.id,
     createdAt: sub.createdAt instanceof Date ? sub.createdAt.toISOString() : sub.createdAt,
     updatedAt: sub.updatedAt instanceof Date ? sub.updatedAt.toISOString() : sub.updatedAt,
     replies: (sub.replies || []).map((reply) => ({
       ...reply,
-      _id: reply._id?.toString?.(),
+      _id: reply._id,
       sentAt: reply.sentAt instanceof Date ? reply.sentAt.toISOString() : reply.sentAt
     }))
   };
@@ -27,32 +26,31 @@ export async function GET(request) {
     const { searchParams } = new URL(request.url);
     const filter = searchParams.get("filter") || "active";
     const search = searchParams.get("search") || "";
-    const query = {};
+    const where = {};
 
     if (filter === "unread") {
-      query.isRead = false;
-      query.isArchived = { $ne: true };
+      where.isRead = false;
+      where.isArchived = { not: true };
     } else if (filter === "archived") {
-      query.isArchived = true;
+      where.isArchived = true;
     } else {
-      query.isArchived = { $ne: true };
+      where.isArchived = { not: true };
     }
 
     if (search.trim()) {
-      query.$or = [
-        { name: { $regex: search.trim(), $options: "i" } },
-        { email: { $regex: search.trim(), $options: "i" } },
-        { subject: { $regex: search.trim(), $options: "i" } },
-        { message: { $regex: search.trim(), $options: "i" } }
+      where.OR = [
+        { name: { contains: search.trim(), mode: "insensitive" } },
+        { email: { contains: search.trim(), mode: "insensitive" } },
+        { subject: { contains: search.trim(), mode: "insensitive" } },
+        { message: { contains: search.trim(), mode: "insensitive" } }
       ];
     }
 
-    await connectDb();
     const [submissions, total, unread, archived] = await Promise.all([
-      ContactSubmission.find(query).sort({ createdAt: -1 }).limit(100).lean(),
-      ContactSubmission.countDocuments({}),
-      ContactSubmission.countDocuments({ isRead: false, isArchived: { $ne: true } }),
-      ContactSubmission.countDocuments({ isArchived: true })
+      prisma.contactSubmission.findMany({ where, orderBy: { createdAt: "desc" }, take: 100 }),
+      prisma.contactSubmission.count(),
+      prisma.contactSubmission.count({ where: { isRead: false, isArchived: { not: true } } }),
+      prisma.contactSubmission.count({ where: { isArchived: true } })
     ]);
 
     return NextResponse.json({ submissions: submissions.map(serializeSubmission), totals: { total, unread, archived } });
@@ -68,10 +66,12 @@ export async function PATCH(request) {
 
   try {
     const { id, action, markAllRead, replyBody } = await request.json();
-    await connectDb();
 
     if (markAllRead || action === "markAllRead") {
-      await ContactSubmission.updateMany({ isRead: false, isArchived: { $ne: true } }, { isRead: true, status: "read" });
+      await prisma.contactSubmission.updateMany({
+        where: { isRead: false, isArchived: { not: true } },
+        data: { isRead: true, status: "read" }
+      });
       return NextResponse.json({ success: true, message: "All marked as read" });
     }
 
@@ -79,46 +79,58 @@ export async function PATCH(request) {
       return NextResponse.json({ message: "ID is required" }, { status: 400 });
     }
 
-    let update = { isRead: true, status: "read" };
-
-    if (action === "unread") update = { isRead: false, status: "new" };
-    if (action === "archive") update = { isArchived: true, isRead: true, status: "archived" };
-    if (action === "unarchive") update = { isArchived: false, status: "read" };
-
     if (action === "reply") {
       const body = String(replyBody || "").trim();
       if (body.length < 3) {
         return NextResponse.json({ message: "Reply message is required." }, { status: 400 });
       }
 
-      const submission = await ContactSubmission.findById(id);
+      const submission = await prisma.contactSubmission.findUnique({ where: { id } });
       if (!submission) return NextResponse.json({ message: "Notification not found" }, { status: 404 });
 
       const settings = await getSiteSettings();
-      const emailResult = await sendReplyEmail({ submission, body, adminEmail: admin.email, settings });
-      submission.replies.push({
+      const emailResult = await sendReplyEmail({
+        submission: { ...submission, _id: submission.id },
+        body,
+        adminEmail: admin.email,
+        settings
+      });
+
+      const replies = [...(submission.replies || []), {
         body,
         sentTo: submission.email,
         sentBy: admin.email,
         sentAt: new Date(),
         deliveryStatus: emailResult.status
-      });
-      submission.isRead = true;
-      submission.status = "replied";
-      await submission.save();
+      }];
 
-      return NextResponse.json({ success: true, notification: serializeSubmission(submission.toObject()) });
+      const updated = await prisma.contactSubmission.update({
+        where: { id },
+        data: {
+          isRead: true,
+          status: "replied",
+          replies
+        }
+      });
+
+      return NextResponse.json({ success: true, notification: serializeSubmission(updated) });
     }
 
-    const updated = await ContactSubmission.findByIdAndUpdate(id, update, { new: true }).lean();
-    if (!updated) {
+    let updateData = { isRead: true, status: "read" };
+
+    if (action === "unread") updateData = { isRead: false, status: "new" };
+    if (action === "archive") updateData = { isArchived: true, isRead: true, status: "archived" };
+    if (action === "unarchive") updateData = { isArchived: false, status: "read" };
+
+    try {
+      const updated = await prisma.contactSubmission.update({
+        where: { id },
+        data: updateData
+      });
+      return NextResponse.json({ success: true, notification: serializeSubmission(updated) });
+    } catch {
       return NextResponse.json({ message: "Notification not found" }, { status: 404 });
     }
-
-    return NextResponse.json({
-      success: true,
-      notification: serializeSubmission(updated)
-    });
   } catch (error) {
     console.error("Error updating notification:", error);
     return NextResponse.json({ message: "Failed to update notification" }, { status: 500 });
@@ -133,11 +145,12 @@ export async function DELETE(request) {
     const { id } = await request.json();
     if (!id) return NextResponse.json({ message: "ID is required" }, { status: 400 });
 
-    await connectDb();
-    const deleted = await ContactSubmission.findByIdAndDelete(id);
-    if (!deleted) return NextResponse.json({ message: "Notification not found" }, { status: 404 });
-
-    return NextResponse.json({ success: true, message: "Notification deleted" });
+    try {
+      await prisma.contactSubmission.delete({ where: { id } });
+      return NextResponse.json({ success: true, message: "Notification deleted" });
+    } catch {
+      return NextResponse.json({ message: "Notification not found" }, { status: 404 });
+    }
   } catch (error) {
     console.error("Error deleting notification:", error);
     return NextResponse.json({ message: "Failed to delete notification" }, { status: 500 });

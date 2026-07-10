@@ -1,0 +1,79 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Admin {
+  id         String    @id @default(cuid())
+  name       String    @default("Admin")
+  email      String    @unique
+  password   String
+  role       String    @default("admin")
+  isActive   Boolean   @default(true)
+  lastLoginAt DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+}
+
+model ContactSubmission {
+  id                 String   @id @default(cuid())
+  name               String
+  email              String
+  phone              String   @default("")
+  requestType        String   @default("general")
+  subject            String   @default("")
+  message            String
+  sourcePage         String   @default("/contact")
+  isRead             Boolean  @default(false)
+  isArchived         Boolean  @default(false)
+  status             String   @default("new")
+  priority           String   @default("normal")
+  replies            Json     @default("[]")
+  notificationStatus Json     @default("{}")
+  meta               Json     @default("{}")
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+}
+
+model Retreat {
+  id                  String                @id @default(cuid())
+  title               String
+  description         String
+  date                DateTime
+  location            String
+  image               String                @default("")
+  registrationEnabled Boolean               @default(false)
+  googleSheetWebhook  String                @default("")
+  createdAt           DateTime              @default(now())
+  updatedAt           DateTime              @updatedAt
+  registrations       RetreatRegistration[]
+}
+
+model RetreatRegistration {
+  id                 String   @id @default(cuid())
+  retreatId          String
+  retreatTitle       String
+  name               String
+  email              String
+  phone              String   @default("")
+  guests             Int      @default(1)
+  notes              String   @default("")
+  status             String   @default("new")
+  notificationStatus Json     @default("{}")
+  meta               Json     @default("{}")
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  retreat Retreat @relation(fields: [retreatId], references: [id], onDelete: Cascade)
+}
+
+model SiteSettings {
+  id        String   @id @default(cuid())
+  data      Json
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}

@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
-import { connectDb } from "@/lib/db";
+import prisma from "@/lib/prisma";
 import { getSiteSettings } from "@/lib/data";
-import ContactSubmission from "@/lib/models/ContactSubmission";
 import {
   getVisitorIp,
   normalizeContactInput,
@@ -61,28 +60,35 @@ export async function POST(req) {
       return NextResponse.json({ error: "Please write a little more detail before sending." }, { status: 400 });
     }
 
-    await connectDb();
-
     const settings = await getSiteSettings();
-    const submission = await ContactSubmission.create({
-      ...input,
-      priority: input.requestType === "prayer" || input.requestType === "care" ? "high" : "normal",
-      meta: {
-        ip,
-        userAgent,
-        spamScore: 0
+
+    const submission = await prisma.contactSubmission.create({
+      data: {
+        ...input,
+        priority: input.requestType === "prayer" || input.requestType === "care" ? "high" : "normal",
+        meta: {
+          ip,
+          userAgent,
+          spamScore: 0
+        }
       }
     });
 
-    const notificationStatus = await notifyContactSubmission(submission, settings);
-    submission.notificationStatus = notificationStatus;
-    await submission.save();
+    const notificationStatus = await notifyContactSubmission(
+      { ...submission, _id: submission.id },
+      settings
+    );
+
+    await prisma.contactSubmission.update({
+      where: { id: submission.id },
+      data: { notificationStatus }
+    });
 
     return NextResponse.json(
       {
         ok: true,
         message: settings?.contactSuccessMessage || "Your message has been received. Our team will respond soon.",
-        submissionId: submission._id.toString()
+        submissionId: submission.id
       },
       { status: 201 }
     );

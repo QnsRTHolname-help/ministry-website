@@ -1,7 +1,6 @@
 import bcrypt from "bcryptjs";
 import { NextResponse } from "next/server";
-import { connectDb } from "@/lib/db";
-import Admin from "@/lib/models/Admin";
+import prisma from "@/lib/prisma";
 import { getAuthCookieName, getAuthCookieOptions, signAdminToken } from "@/lib/auth";
 
 export async function POST(request) {
@@ -17,16 +16,16 @@ export async function POST(request) {
       return NextResponse.json({ message: "Email and password are required." }, { status: 400 });
     }
 
-    await connectDb();
-
-    let admin = await Admin.findOne({ email: normalizedEmail });
+    let admin = await prisma.admin.findUnique({ where: { email: normalizedEmail } });
 
     if (!admin && normalizedEmail === process.env.ADMIN_EMAIL?.toLowerCase() && plainPassword === process.env.ADMIN_PASSWORD) {
-      admin = await Admin.create({
-        name: "Owner Admin",
-        email: normalizedEmail,
-        password: await bcrypt.hash(plainPassword, 12),
-        role: "owner"
+      admin = await prisma.admin.create({
+        data: {
+          name: "Owner Admin",
+          email: normalizedEmail,
+          password: await bcrypt.hash(plainPassword, 12),
+          role: "owner"
+        }
       });
     }
 
@@ -39,8 +38,10 @@ export async function POST(request) {
       return NextResponse.json({ message: "Invalid admin credentials." }, { status: 401 });
     }
 
-    admin.lastLoginAt = new Date();
-    await admin.save();
+    admin = await prisma.admin.update({
+      where: { id: admin.id },
+      data: { lastLoginAt: new Date() }
+    });
 
     const token = signAdminToken(admin);
     const response = NextResponse.json({ ok: true, admin: { email: admin.email } });
@@ -51,7 +52,7 @@ export async function POST(request) {
     const envPassword = process.env.ADMIN_PASSWORD;
 
     if (normalizedEmail && plainPassword && normalizedEmail === envEmail && plainPassword === envPassword) {
-      const token = signAdminToken({ _id: "env-admin", email: normalizedEmail });
+      const token = signAdminToken({ id: "env-admin", email: normalizedEmail });
       const response = NextResponse.json({
         ok: true,
         admin: { email: normalizedEmail },
@@ -63,21 +64,19 @@ export async function POST(request) {
 
     const dbError = error?.message || "Unknown error";
 
-    // Log the full error server-side for Vercel function logs
     console.error("[Admin Login Error]", {
       message: dbError,
       stack: error?.stack,
       name: error?.name,
       code: error?.code,
-      hasMongoUri: !!process.env.MONGODB_URI,
+      hasDbUrl: !!process.env.DATABASE_URL,
       hasJwtSecret: !!process.env.JWT_SECRET,
       hasAdminEmail: !!process.env.ADMIN_EMAIL,
-      hasAdminPassword: !!process.env.ADMIN_PASSWORD,
-      hasDnsServers: !!process.env.MONGODB_DNS_SERVERS
+      hasAdminPassword: !!process.env.ADMIN_PASSWORD
     });
 
     const missingVars = [];
-    if (!process.env.MONGODB_URI) missingVars.push("MONGODB_URI");
+    if (!process.env.DATABASE_URL) missingVars.push("DATABASE_URL");
     if (!process.env.JWT_SECRET) missingVars.push("JWT_SECRET");
     if (!process.env.ADMIN_EMAIL) missingVars.push("ADMIN_EMAIL");
     if (!process.env.ADMIN_PASSWORD) missingVars.push("ADMIN_PASSWORD");
@@ -85,24 +84,22 @@ export async function POST(request) {
     let hint = "Check your environment variables in Vercel project settings.";
     if (missingVars.length > 0) {
       hint = `Missing environment variables in Vercel: ${missingVars.join(", ")}`;
-    } else if (dbError.includes("MONGODB_URI is not set")) {
-      hint = "Add MONGODB_URI to your Vercel environment variables.";
+    } else if (dbError.includes("DATABASE_URL") || dbError.includes("is not set")) {
+      hint = "Add DATABASE_URL to your Vercel environment variables.";
     } else if (dbError.includes("ENOTFOUND") || dbError.includes("getaddrinfo")) {
-      hint = "MongoDB Atlas hostname not found. Check your connection string and ensure MONGODB_DNS_SERVERS is set in Vercel.";
-    } else if (dbError.toLowerCase().includes("authentication failed") || dbError.includes("bad auth") || dbError.includes("AuthMechanism")) {
-      hint = "MongoDB username or password is incorrect in your connection string. Double-check the credentials in your MONGODB_URI in Vercel.";
-    } else if (dbError.includes("whitelist") || dbError.includes("IP") || dbError.includes("NetworkAccess")) {
-      hint = "Whitelist all IPs (0.0.0.0/0) in MongoDB Atlas Network Access for Vercel.";
+      hint = "Database hostname not found. Check your connection string.";
+    } else if (dbError.toLowerCase().includes("authentication failed") || dbError.includes("password auth") || dbError.includes("role")) {
+      hint = "Database username or password is incorrect in your DATABASE_URL. Check your Neon credentials.";
+    } else if (dbError.includes("does not exist") || dbError.includes("database") && dbError.includes("exist")) {
+      hint = "The database name in your connection string does not exist in Neon.";
     } else if (dbError.includes("timed out") || dbError.includes("timeout")) {
-      hint = "MongoDB connection timed out. Check Atlas Network Access and MONGODB_DNS_SERVERS.";
-    } else if (dbError.includes("Invalid IP address")) {
-      hint = "Your MONGODB_DNS_SERVERS env var in Vercel is set to the MongoDB URI instead of DNS server IPs (8.8.8.8,1.1.1.1). Fix it in Vercel project settings.";
-    } else if (dbError.includes("bad scheme") || dbError.includes("Invalid scheme") || dbError.includes("Invalid connection string")) {
-      hint = "Your MONGODB_URI format looks wrong. It should start with mongodb:// or mongodb+srv://";
+      hint = "Database connection timed out. Check your Neon connection string.";
     }
 
-    // Sanitize error to avoid leaking connection string credentials
-    const sanitizedError = dbError.replace(/(mongodb(?:\+srv)?:\/\/)[^@\s]+@/g, "$1***:***@");
+    const sanitizedError = dbError.replace(
+      /(postgres(?:ql)?:\/\/)[^@\s]+@/g,
+      "$1***:***@"
+    );
 
     return NextResponse.json(
       {

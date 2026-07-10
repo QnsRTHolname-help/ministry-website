@@ -1,14 +1,12 @@
 import { NextResponse } from "next/server";
-import { connectDb } from "@/lib/db";
-import Retreat from "@/lib/models/Retreat";
+import prisma from "@/lib/prisma";
 import { getAdminFromRequest } from "@/lib/auth";
 import { serializeRetreat } from "@/lib/data";
 import { createLocalRetreat, getLocalRetreats } from "@/lib/localStore";
 
 export async function GET() {
   try {
-    await connectDb();
-    const retreats = await Retreat.find({}).sort({ date: 1 }).lean();
+    const retreats = await prisma.retreat.findMany({ orderBy: { date: "asc" } });
     return NextResponse.json({ retreats: retreats.map(serializeRetreat) });
   } catch {
     const retreats = await getLocalRetreats();
@@ -31,18 +29,19 @@ export async function POST(request) {
       return NextResponse.json({ message: `${missing} is required.` }, { status: 400 });
     }
 
-    await connectDb();
-    const retreat = await Retreat.create({
-      title: body.title.trim(),
-      description: body.description.trim(),
-      date: body.date,
-      location: body.location.trim(),
-      image: body.image || "",
-      registrationEnabled: body.registrationEnabled || false,
-      googleSheetWebhook: body.googleSheetWebhook || ""
+    const retreat = await prisma.retreat.create({
+      data: {
+        title: body.title.trim(),
+        description: body.description.trim(),
+        date: new Date(body.date),
+        location: body.location.trim(),
+        image: body.image || "",
+        registrationEnabled: body.registrationEnabled || false,
+        googleSheetWebhook: body.googleSheetWebhook || ""
+      }
     });
 
-    return NextResponse.json({ retreat: serializeRetreat(retreat.toObject()) }, { status: 201 });
+    return NextResponse.json({ retreat: serializeRetreat(retreat) }, { status: 201 });
   } catch {
     if (!body) return NextResponse.json({ message: "Unable to create retreat." }, { status: 503 });
 

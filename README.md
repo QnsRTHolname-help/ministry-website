@@ -19,8 +19,7 @@ Open `http://localhost:3000`.
 Set these in `.env.local` locally and in your hosting provider:
 
 ```env
-MONGODB_URI=mongodb+srv://username:password@cluster.mongodb.net/ministry_website?retryWrites=true&w=majority
-MONGODB_DNS_SERVERS=8.8.8.8,1.1.1.1
+DATABASE_URL=postgresql://user:password@host:5432/ministry?sslmode=require
 JWT_SECRET=replace-with-a-long-random-secret
 ADMIN_EMAIL=admin@ministry.local
 ADMIN_PASSWORD=ChangeMe123!
