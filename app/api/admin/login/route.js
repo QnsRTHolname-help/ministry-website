@@ -89,8 +89,8 @@ export async function POST(request) {
       hint = "Add MONGODB_URI to your Vercel environment variables.";
     } else if (dbError.includes("ENOTFOUND") || dbError.includes("getaddrinfo")) {
       hint = "MongoDB Atlas hostname not found. Check your connection string and ensure MONGODB_DNS_SERVERS is set in Vercel.";
-    } else if (dbError.includes("Authentication failed") || dbError.includes("AuthMechanism")) {
-      hint = "MongoDB username or password is incorrect in your connection string.";
+    } else if (dbError.toLowerCase().includes("authentication failed") || dbError.includes("bad auth") || dbError.includes("AuthMechanism")) {
+      hint = "MongoDB username or password is incorrect in your connection string. Double-check the credentials in your MONGODB_URI in Vercel.";
     } else if (dbError.includes("whitelist") || dbError.includes("IP") || dbError.includes("NetworkAccess")) {
       hint = "Whitelist all IPs (0.0.0.0/0) in MongoDB Atlas Network Access for Vercel.";
     } else if (dbError.includes("timed out") || dbError.includes("timeout")) {
