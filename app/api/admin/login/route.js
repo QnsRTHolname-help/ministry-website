@@ -95,6 +95,8 @@ export async function POST(request) {
       hint = "Whitelist all IPs (0.0.0.0/0) in MongoDB Atlas Network Access for Vercel.";
     } else if (dbError.includes("timed out") || dbError.includes("timeout")) {
       hint = "MongoDB connection timed out. Check Atlas Network Access and MONGODB_DNS_SERVERS.";
+    } else if (dbError.includes("Invalid IP address")) {
+      hint = "Your MONGODB_DNS_SERVERS env var in Vercel is set to the MongoDB URI instead of DNS server IPs (8.8.8.8,1.1.1.1). Fix it in Vercel project settings.";
     } else if (dbError.includes("bad scheme") || dbError.includes("Invalid scheme") || dbError.includes("Invalid connection string")) {
       hint = "Your MONGODB_URI format looks wrong. It should start with mongodb:// or mongodb+srv://";
     }
