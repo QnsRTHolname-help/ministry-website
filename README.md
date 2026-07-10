@@ -1,4 +1,4 @@
-# Aurora Ministry Platform
+# Jesus the living word Ministry Platform
 
 Premium Next.js ministry platform with a protected admin dashboard, MongoDB CMS data, retreat management, editable site settings, contact inbox, SEO controls, uploads, and animated responsive UI.
 
